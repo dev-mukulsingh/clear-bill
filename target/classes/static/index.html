@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>ClearBill Solutions | Smart Invoice and Billing Manager</title>
+
+    <!-- Permanent Dark Mode Enforcement -->
+    <script>
+        document.documentElement.classList.add('dark');
+        try { localStorage.setItem('clearbill_theme', 'dark'); } catch (e) {}
+    </script>
+
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0085FF',
+                        primaryDark: '#0066CC',
+                        accent: '#00C292'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom Theme Stylesheet -->
+    <link rel="stylesheet" href="/css/theme.css"/>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen">
+
+    <!-- Mobile Drawer Overlay -->
+    <div id="mobile-drawer-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden md:hidden" onclick="toggleMobileSidebar()"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="main-sidebar" class="sidebar-indian w-64 md:w-64 flex flex-col justify-between shrink-0 shadow-2xl fixed md:sticky md:top-0 md:h-screen inset-y-0 left-0 z-50 transform -translate-x-full md:translate-x-0">
+        <!-- Brand Header -->
+        <div class="jaali-pattern p-4 relative">
+            <div class="sidebar-brand-wrap flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0085FF] to-[#38BDF8] flex items-center justify-center text-white shadow-lg shadow-blue-500/25 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div class="sidebar-text-container overflow-hidden">
+                    <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">ClearBill</h1>
+                    <span class="text-[11px] text-[var(--text-muted)] block mt-0.5 font-medium leading-none truncate">Accurate Accounts, Honest Bills</span>
+                </div>
+            </div>
+            <!-- Mobile close button -->
+            <button class="md:hidden absolute top-4 right-3 text-white/70 hover:text-white p-1" onclick="toggleMobileSidebar()" aria-label="Close navigation">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Quick Create Invoice CTA -->
+        <div class="px-3 pt-3 pb-1">
+            <button onclick="openInvoiceEditor()" class="sidebar-cta-btn btn-primary-gradient w-full !rounded-xl !py-2.5 text-xs sm:text-sm" title="Create New Invoice">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span class="sidebar-cta-label">Create Invoice</span>
+            </button>
+        </div>
+
+        <!-- Navigation Menus -->
+        <nav class="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto" id="sidebar-nav">
+            <div class="sidebar-group-title">Main Menu</div>
+            <button class="nav-item-btn active" data-view="dashboard" onclick="navigateTo('dashboard')" title="Dashboard">
+                <svg class="w-5 h-5 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span class="sidebar-label flex-1">Dashboard</span>
+            </button>
+            <button class="nav-item-btn" data-view="invoices" onclick="navigateTo('invoices')" title="Invoices">
+                <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span class="sidebar-label flex-1">Invoices</span>
+                <span id="nav-overdue-badge" class="sidebar-badge hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 tabular-nums">0</span>
+            </button>
+            <button class="nav-item-btn" data-view="customers" onclick="navigateTo('customers')" title="Customers">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <span class="sidebar-label flex-1">Customers</span>
+            </button>
+            <button class="nav-item-btn" data-view="products" onclick="navigateTo('products')" title="Products &amp; Services">
+                <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                <span class="sidebar-label flex-1">Products</span>
+            </button>
+
+            <div class="sidebar-group-title mt-3">Analytics</div>
+            <button class="nav-item-btn" data-view="reports" onclick="navigateTo('reports')" title="Business Reports">
+                <svg class="w-5 h-5 text-teal-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span class="sidebar-label flex-1">Reports</span>
+            </button>
+
+            <div class="sidebar-group-title mt-3">System</div>
+            <button class="nav-item-btn" data-view="settings" onclick="navigateTo('settings')" title="Business Settings">
+                <svg class="w-5 h-5 text-purple-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span class="sidebar-label flex-1">Settings</span>
+            </button>
+        </nav>
+
+        <!-- Sidebar Footer / Collapse Toggle -->
+        <div class="sidebar-footer-wrap p-3.5 border-t border-[var(--card-border)] flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs text-[var(--text-muted)] sidebar-text-container">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <span class="font-medium">GST Engine Active</span>
+            </div>
+            <button class="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors hidden md:inline-flex" onclick="toggleSidebarCollapse()" title="Toggle Sidebar">
+                <svg id="collapse-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content Container with Top Bar -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Top Bar -->
+        <header class="topbar-glass border-b border-[var(--card-border)] sticky top-0 z-30">
+            <div class="px-4 md:px-8 py-3 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                    <!-- Mobile Hamburger -->
+                    <button class="md:hidden p-2 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5 transition-colors" onclick="toggleMobileSidebar()" aria-label="Open navigation">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+
+                    <!-- Command Palette Trigger (Ctrl + /) -->
+                    <button id="global-search-trigger" type="button" onclick="openSearchModal()" class="flex items-center justify-between gap-3 w-full max-w-md px-3.5 py-2 rounded-xl bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[#0085FF]/50 text-left text-xs sm:text-sm text-[var(--text-muted)] transition-all group">
+                        <span class="flex items-center gap-2.5 truncate">
+                            <svg class="w-4 h-4 text-[var(--text-muted)] group-hover:text-[#38BDF8] shrink-0 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <span class="truncate">Search invoices, customers, products...</span>
+                        </span>
+                        <kbd class="hidden sm:inline-block text-[10px] font-semibold text-[var(--text-muted)] bg-white/[0.06] border border-white/10 px-1.5 py-0.5 rounded shrink-0">Ctrl+/</kbd>
+                    </button>
+                </div>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <!-- Quick New Invoice button -->
+                    <button id="topbar-new-invoice-btn" type="button" onclick="openInvoiceEditor()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0085FF]/15 text-[#38BDF8] border border-[#0085FF]/30 hover:bg-[#0085FF]/25 transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>New Bill</span>
+                    </button>
+
+                    <!-- Notifications Dropdown Popover -->
+                    <div class="relative" id="notification-bell-container">
+                        <button id="bell-notification-btn" class="relative p-2 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/5 transition-colors" onclick="toggleNotificationDropdown(event)" title="Notifications">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                            <span id="bell-overdue-count" class="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center hidden shadow-sm tabular-nums">0</span>
+                        </button>
+
+                        <!-- Notification Popover Menu -->
+                        <div id="notification-dropdown" class="absolute right-0 mt-2 w-80 sm:w-96 card-theme shadow-2xl z-50 hidden border border-[var(--card-border-hover)] overflow-hidden rounded-2xl animate-modal-in" onclick="event.stopPropagation()">
+                            <div class="p-3.5 border-b border-[var(--card-border)] flex items-center justify-between bg-[var(--table-header)]">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-sm text-[var(--text-main)]">Alerts &amp; Reminders</span>
+                                    <span id="notif-badge-pill" class="text-[10px] font-bold bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded-full hidden">0 Overdue</span>
+                                </div>
+                                <button type="button" class="text-[11px] text-[var(--text-muted)] hover:text-[#38BDF8] font-semibold" onclick="dismissAllNotifications()">Dismiss badge</button>
+                            </div>
+                            <div id="notification-items-list" class="max-h-80 overflow-y-auto divide-y divide-[var(--card-border)]">
+                                <!-- Populated dynamically -->
+                            </div>
+                            <div class="p-2.5 border-t border-[var(--card-border)] bg-[var(--table-header)] text-center">
+                                <button type="button" class="text-xs text-[#38BDF8] hover:underline font-semibold" onclick="closeNotificationDropdown(); filterInvoices('OVERDUE');">View All Overdue Invoices &rarr;</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Business Profile Chip -->
+                    <button type="button" onclick="navigateTo('settings')" class="flex items-center gap-2.5 pl-2.5 border-l border-[var(--card-border)] hover:opacity-90 transition-opacity text-left" title="Business Settings">
+                        <div id="topbar-avatar-initials" class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0085FF] to-[#6366F1] text-white font-bold text-xs ring-2 ring-[#0085FF]/25 flex items-center justify-center shadow-sm">CB</div>
+                        <div class="hidden sm:block leading-tight">
+                            <div id="topbar-company-name" class="text-xs font-semibold text-[var(--text-main)] max-w-[130px] truncate">ClearBill Solutions</div>
+                            <div class="text-[10px] text-[var(--text-muted)]">Admin Workspace</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+            <div class="topbar-gradient-line"></div>
+        </header>
+
+        <!-- Breadcrumb Ribbon -->
+        <div class="px-4 md:px-8 py-2 text-xs text-[var(--text-muted)] flex items-center justify-between gap-2 border-b border-[var(--card-border)] bg-[var(--table-header)]/50">
+            <div id="breadcrumb-trail" class="flex items-center gap-1.5">
+                <button type="button" onclick="navigateTo('dashboard')" class="hover:text-white transition-colors">Home</button>
+                <span>/</span>
+                <span id="breadcrumb-current" class="font-semibold text-[#38BDF8]">Dashboard</span>
+            </div>
+            <div id="topbar-gst-pill" class="hidden sm:flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#13DEB9]"></span>
+                <span>Base State: <strong class="text-[var(--text-main)]" id="topbar-base-state">Karnataka</strong></span>
+            </div>
+        </div>
+
+        <!-- Main Body Area -->
+        <main class="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
+
+            <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+            <section id="view-dashboard" class="space-y-6 view-animate">
+                <!-- Greeting Banner -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h2 class="text-2xl font-bold text-[var(--text-main)] tracking-tight">Financial Overview</h2>
+                            <span id="dashboard-date-label" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/[0.06] text-[var(--text-muted)] border border-white/[0.06]"></span>
+                        </div>
+                        <p class="text-xs text-[var(--text-muted)] mt-1">Real-time GST billing health, collections, and pending settlements</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button class="btn-outline-theme text-xs" onclick="navigateTo('reports')">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>Tax Reports</span>
+                        </button>
+                        <button class="btn-primary-gradient" onclick="openInvoiceEditor()">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            <span>Create Invoice</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 Interactive Stat Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Total Revenue -->
+                    <div class="card-theme stat-card-interactive stat-card-blue p-5 flex flex-col justify-between" onclick="filterInvoices('ALL')" title="View all invoices">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Total Revenue</span>
+                            <div class="w-9 h-9 rounded-xl bg-[#0085FF]/15 text-[#38BDF8] flex items-center justify-center font-bold text-base">&#8377;</div>
+                        </div>
+                        <div id="stat-total-revenue" class="text-2xl font-bold tracking-tight text-white tabular-nums mb-2">&#8377;0.00</div>
+                        <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-xs">
+                            <span id="stat-revenue-change" class="inline-flex items-center gap-0.5 font-semibold text-[#13DEB9] bg-[#13DEB9]/10 px-2 py-0.5 rounded-full tabular-nums">&uarr; +0%</span>
+                            <span id="stat-total-count" class="text-[11px] text-[var(--text-muted)] tabular-nums">0 bills</span>
+                        </div>
+                        <div class="h-9 mt-2.5">
+                            <canvas id="sparkline-revenue"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Paid Amount -->
+                    <div class="card-theme stat-card-interactive stat-card-green p-5 flex flex-col justify-between" onclick="filterInvoices('PAID')" title="Filter Paid invoices">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Paid Amount</span>
+                            <div class="w-9 h-9 rounded-xl bg-[#13DEB9]/15 text-[#13DEB9] flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </div>
+                        </div>
+                        <div id="stat-paid-amount" class="text-2xl font-bold tracking-tight text-white tabular-nums mb-2">&#8377;0.00</div>
+                        <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-xs">
+                            <span id="stat-paid-change" class="inline-flex items-center gap-0.5 font-semibold text-[#13DEB9] bg-[#13DEB9]/10 px-2 py-0.5 rounded-full tabular-nums">&uarr; +0%</span>
+                            <span id="stat-paid-count" class="text-[11px] text-[var(--text-muted)] tabular-nums">0 bills</span>
+                        </div>
+                        <div class="h-9 mt-2.5">
+                            <canvas id="sparkline-paid"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Pending Amount -->
+                    <div class="card-theme stat-card-interactive stat-card-amber p-5 flex flex-col justify-between" onclick="filterInvoices('SENT')" title="Filter Sent / Pending invoices">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Pending Amount</span>
+                            <div class="w-9 h-9 rounded-xl bg-[#FFAE1F]/15 text-[#FFAE1F] flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                        </div>
+                        <div id="stat-pending-amount" class="text-2xl font-bold tracking-tight text-white tabular-nums mb-2">&#8377;0.00</div>
+                        <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-xs">
+                            <span id="stat-pending-change" class="inline-flex items-center gap-1 font-semibold text-[#FFAE1F] bg-[#FFAE1F]/12 px-2 py-0.5 rounded-full">&bull; Awaiting</span>
+                            <span id="stat-pending-count" class="text-[11px] text-[var(--text-muted)] tabular-nums">0 bills</span>
+                        </div>
+                        <div class="h-9 mt-2.5">
+                            <canvas id="sparkline-pending"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Overdue Amount -->
+                    <div class="card-theme stat-card-interactive stat-card-rose p-5 flex flex-col justify-between" onclick="filterInvoices('OVERDUE')" title="Filter Overdue invoices">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Overdue Amount</span>
+                            <div class="w-9 h-9 rounded-xl bg-[#FA896B]/15 text-[#FA896B] flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            </div>
+                        </div>
+                        <div id="stat-overdue-amount" class="text-2xl font-bold tracking-tight text-white tabular-nums mb-2">&#8377;0.00</div>
+                        <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-xs">
+                            <span id="stat-overdue-count" class="font-bold text-[#FA896B] bg-[#FA896B]/15 px-2 py-0.5 rounded-full tabular-nums">0 Overdue</span>
+                            <span id="stat-overdue-sub" class="text-[11px] text-[var(--text-muted)]">Needs Action</span>
+                        </div>
+                        <div class="h-9 mt-2.5">
+                            <canvas id="sparkline-overdue"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Revenue Trends Chart Card -->
+                <div class="card-theme p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <div>
+                            <h3 class="text-base font-bold text-[var(--text-main)]">Revenue Trends (Invoiced vs Paid)</h3>
+                            <p class="text-xs text-[var(--text-muted)] mt-0.5">Track billing velocity and realized cash flow over time</p>
+                        </div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <div class="segmented-group">
+                                <button id="chart-toggle-6m" type="button" class="segmented-btn active" onclick="setChartPeriod('6m')">6 Months</button>
+                                <button id="chart-toggle-12m" type="button" class="segmented-btn" onclick="setChartPeriod('12m')">12 Months</button>
+                                <button id="chart-toggle-year" type="button" class="segmented-btn" onclick="setChartPeriod('year')">Yearly</button>
+                            </div>
+                            <button type="button" class="btn-outline-theme text-xs !py-1.5 !px-3" onclick="downloadRevenueChartCsv()">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                <span>Export CSV</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="h-72 w-full">
+                        <canvas id="monthly-revenue-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Bottom Grid: Recent Invoices Table & Status Doughnut -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Recent Invoices -->
+                    <div class="lg:col-span-2 card-theme p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-[var(--text-main)]">Recent Invoices</h3>
+                                <p class="text-[11px] text-[var(--text-muted)]">Latest bills with instant settlement &amp; dispatch actions</p>
+                            </div>
+                            <button class="text-xs text-[#38BDF8] hover:underline font-semibold" onclick="navigateTo('invoices')">View All Invoices &rarr;</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="table-theme">
+                                <thead>
+                                    <tr>
+                                        <th>Invoice #</th>
+                                        <th>Customer</th>
+                                        <th>Date</th>
+                                        <th>Total</th>
+                                        <th>Status</th>
+                                        <th class="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-recent-invoices-body">
+                                    <tr><td colspan="6" class="text-center py-6 text-xs text-[var(--text-muted)]">Loading recent bills...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Doughnut Status Breakdown -->
+                    <div class="card-theme p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <h3 class="text-base font-bold text-[var(--text-main)]">Collection Ratio</h3>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-[var(--text-muted)]">By Value</span>
+                            </div>
+                            <p class="text-xs text-[var(--text-muted)] mb-4">Paid vs Pending vs Overdue balance</p>
+                            <div class="h-48 relative flex items-center justify-center">
+                                <canvas id="status-doughnut-chart"></canvas>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                    <span id="doughnut-collection-rate" class="text-xl font-extrabold text-white tabular-nums">0%</span>
+                                    <span class="text-[10px] text-[var(--text-muted)] font-medium uppercase tracking-wider">Collected</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="status-doughnut-legend" class="grid grid-cols-3 gap-2 text-center text-xs pt-4 border-t border-[var(--card-border)] mt-4">
+                            <div>
+                                <span class="block w-2.5 h-2.5 rounded-full bg-[#13DEB9] mx-auto mb-1"></span>
+                                <span class="text-[10px] text-[var(--text-muted)] block font-medium">Paid</span>
+                                <span id="doughnut-paid-val" class="font-bold text-[var(--text-main)] tabular-nums">&#8377;0</span>
+                            </div>
+                            <div>
+                                <span class="block w-2.5 h-2.5 rounded-full bg-[#FFAE1F] mx-auto mb-1"></span>
+                                <span class="text-[10px] text-[var(--text-muted)] block font-medium">Pending</span>
+                                <span id="doughnut-pending-val" class="font-bold text-[var(--text-main)] tabular-nums">&#8377;0</span>
+                            </div>
+                            <div>
+                                <span class="block w-2.5 h-2.5 rounded-full bg-[#FA896B] mx-auto mb-1"></span>
+                                <span class="text-[10px] text-[var(--text-muted)] block font-medium">Overdue</span>
+                                <span id="doughnut-overdue-val" class="font-bold text-[var(--text-main)] tabular-nums">&#8377;0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 2: INVOICES LIST ==================== -->
+            <section id="view-invoices" class="space-y-5 hidden view-animate">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[var(--text-main)] tracking-tight">Invoice Management</h2>
+                        <p class="text-xs text-[var(--text-muted)] mt-0.5">Manage, track, mark paid, duplicate, download PDFs, and dispatch via WhatsApp</p>
+                    </div>
+                    <button class="btn-primary-gradient" onclick="openInvoiceEditor()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Create Invoice</span>
+                    </button>
+                </div>
+
+                <!-- Filters, Search & Sort Controls -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="segmented-group flex-wrap">
+                        <button class="invoice-filter-btn segmented-btn active" data-filter="ALL" onclick="filterInvoices('ALL')">
+                            <span>All</span>
+                            <span id="filter-count-ALL" class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/10 tabular-nums">0</span>
+                        </button>
+                        <button class="invoice-filter-btn segmented-btn" data-filter="DRAFT" onclick="filterInvoices('DRAFT')">
+                            <span>Draft</span>
+                            <span id="filter-count-DRAFT" class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/10 tabular-nums">0</span>
+                        </button>
+                        <button class="invoice-filter-btn segmented-btn" data-filter="SENT" onclick="filterInvoices('SENT')">
+                            <span>Sent</span>
+                            <span id="filter-count-SENT" class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/10 tabular-nums">0</span>
+                        </button>
+                        <button class="invoice-filter-btn segmented-btn" data-filter="PAID" onclick="filterInvoices('PAID')">
+                            <span>Paid</span>
+                            <span id="filter-count-PAID" class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/10 tabular-nums">0</span>
+                        </button>
+                        <button class="invoice-filter-btn segmented-btn" data-filter="OVERDUE" onclick="filterInvoices('OVERDUE')">
+                            <span>Overdue</span>
+                            <span id="filter-count-OVERDUE" class="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-400 tabular-nums">0</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+                        <div class="w-full sm:w-64 relative">
+                            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input id="invoices-search" type="text" placeholder="Filter by invoice # or customer..." class="form-input !pl-9 !py-2 text-xs" oninput="handleInvoicesSearch(this.value)" />
+                        </div>
+                        <select id="invoices-sort" class="form-input !w-auto !py-2 text-xs font-medium" onchange="applyInvoicesTableState()">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="amount-desc">Highest Amount</option>
+                            <option value="amount-asc">Lowest Amount</option>
+                            <option value="due-soon">Due Date Soonest</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Summary Strip -->
+                <div id="invoices-summary-strip" class="flex items-center justify-between text-xs text-[var(--text-muted)] px-1">
+                    <span>Showing <strong class="text-[var(--text-main)]" id="invoices-showing-count">0</strong> invoices &bull; Total Value: <strong class="text-[#38BDF8] tabular-nums" id="invoices-showing-total">&#8377;0.00</strong></span>
+                    <button id="invoices-reset-filter-btn" type="button" class="hidden text-[#38BDF8] hover:underline font-semibold" onclick="resetInvoiceFilters()">Reset filters</button>
+                </div>
+
+                <!-- Invoices Table -->
+                <div class="card-theme p-4 sm:p-6">
+                    <div class="overflow-x-auto">
+                        <table class="table-theme">
+                            <thead>
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Customer</th>
+                                    <th>Issue Date</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                    <th>Total Amount</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoices-table-body">
+                                <tr><td colspan="7" class="text-center py-6 text-xs text-[var(--text-muted)]">Loading invoices...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 3: INVOICE EDITOR ==================== -->
+            <section id="view-invoice-editor" class="space-y-6 hidden view-animate">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--card-border)]">
+                    <div class="flex items-center gap-3">
+                        <button type="button" class="p-2 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/5 transition-colors" onclick="attemptLeaveEditor('invoices')" title="Back to Invoices">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                        </button>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 id="invoice-editor-title" class="text-xl font-bold text-[var(--text-main)]">Create New Invoice</h2>
+                                <span id="editor-dirty-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FFAE1F]/15 text-[#FFAE1F] border border-[#FFAE1F]/30">Unsaved</span>
+                            </div>
+                            <p class="text-xs text-[var(--text-muted)]">Create GST invoice with instant live preview and pixel-perfect PDF export</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" class="btn-outline-theme text-xs" onclick="attemptLeaveEditor('invoices')">Cancel</button>
+                        <button id="save-download-btn" type="button" class="btn-outline-theme text-xs !border-[#0085FF]/40 !text-[#38BDF8] hover:!bg-[#0085FF]/15" onclick="submitInvoiceForm(true)">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Save &amp; Download PDF</span>
+                        </button>
+                        <button id="save-invoice-btn" type="button" class="btn-primary-gradient text-xs sm:text-sm" onclick="submitInvoiceForm(false)">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            <span>Save Invoice</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Side-by-Side: Form on Left, Sticky Preview on Right -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Left Column: Form Fields (7 cols) -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <!-- Invoice Meta Card -->
+                        <div class="card-theme p-5 sm:p-6 space-y-4">
+                            <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2.5">
+                                <h3 class="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">Invoice Details</h3>
+                                <span id="editor-overdue-notice" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">Past Due Date (Will show as Overdue)</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="form-label !mb-0">Invoice # *</label>
+                                        <button type="button" class="text-[11px] text-[#38BDF8] hover:underline font-semibold" onclick="autoGenerateInvoiceNumber()" title="Auto-generate next sequential invoice number">Auto-Generate</button>
+                                    </div>
+                                    <input id="input-invoice-number" type="text" class="form-input font-mono text-xs sm:text-sm" placeholder="e.g. INV-2026-0005" oninput="markEditorDirty(); triggerPreviewUpdate()" required />
+                                </div>
+                                <div>
+                                    <label class="form-label">Issue Date</label>
+                                    <input id="input-issue-date" type="date" class="form-input" onchange="markEditorDirty(); validateEditorDates(); triggerPreviewUpdate()" />
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="form-label !mb-0">Due Date</label>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" class="chip-btn" onclick="applyDueDateOffset(0)">Today</button>
+                                            <button type="button" class="chip-btn" onclick="applyDueDateOffset(7)">+7d</button>
+                                            <button type="button" class="chip-btn" onclick="applyDueDateOffset(15)">+15d</button>
+                                            <button type="button" class="chip-btn" onclick="applyDueDateOffset(30)">+30d</button>
+                                        </div>
+                                    </div>
+                                    <input id="input-due-date" type="date" class="form-input" onchange="markEditorDirty(); validateEditorDates(); triggerPreviewUpdate()" />
+                                    <p id="date-validation-warning" class="hidden text-[11px] text-rose-400 mt-1">Due date cannot be earlier than issue date.</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="sm:col-span-2">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="form-label !mb-0">Customer *</label>
+                                        <button type="button" class="text-[11px] text-[#38BDF8] hover:underline font-semibold" onclick="openCustomerModal(null, true)">+ Quick Add Customer</button>
+                                    </div>
+                                    <select id="select-customer" class="form-input" onchange="onCustomerSelect(this.value)">
+                                        <option value="">-- Choose Customer --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label">Status</label>
+                                    <select id="select-status" class="form-input" onchange="markEditorDirty(); checkOverdueBanner(); triggerPreviewUpdate()">
+                                        <option value="DRAFT">Draft</option>
+                                        <option value="SENT">Sent</option>
+                                        <option value="PAID">Paid</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Live GST Supply Type Banner -->
+                            <div id="editor-gst-banner" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--card-border)] text-xs text-[var(--text-muted)]">
+                                <svg class="w-4 h-4 text-[#38BDF8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Select a customer to automatically determine CGST+SGST vs IGST.</span>
+                            </div>
+                        </div>
+
+                        <!-- Line Items Card -->
+                        <div class="card-theme p-5 sm:p-6 space-y-4">
+                            <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2.5">
+                                <h3 class="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">Line Items</h3>
+                                <button type="button" class="btn-outline-theme text-xs !py-1 !px-3" onclick="addLineItemRow()">
+                                    <span>+ Add Line Item</span>
+                                </button>
+                            </div>
+
+                            <!-- Quick Product Selector -->
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-3 bg-[var(--input-bg)] rounded-xl text-xs border border-[var(--card-border)]">
+                                <span class="font-semibold text-[var(--text-muted)] shrink-0">Quick Add from Catalog:</span>
+                                <select id="quick-product-select" class="form-input !py-1.5 text-xs flex-1" onchange="addPickedProduct()">
+                                    <option value="">-- Select Product or Service --</option>
+                                </select>
+                            </div>
+
+                            <!-- Items Table -->
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs" id="invoice-items-table">
+                                    <thead>
+                                        <tr class="text-[var(--text-muted)] border-b border-[var(--card-border)] text-left">
+                                            <th class="pb-2 min-w-[150px]">Description *</th>
+                                            <th class="pb-2 w-20">HSN/SAC</th>
+                                            <th class="pb-2 w-16">Qty</th>
+                                            <th class="pb-2 w-24">Rate (&#8377;)</th>
+                                            <th class="pb-2 w-20">GST %</th>
+                                            <th class="pb-2 w-24 text-right">Taxable</th>
+                                            <th class="pb-2 w-14"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="line-items-container" class="divide-y divide-[var(--card-border)]">
+                                        <!-- Dynamic Item Rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Calculations Summary & Notes Card -->
+                        <div class="card-theme p-5 sm:p-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="form-label">Trade Discount (%)</label>
+                                        <input id="input-discount-percent" type="number" min="0" max="100" step="0.5" value="0" class="form-input tabular-nums" oninput="markEditorDirty(); updateLiveSummaryCard(); triggerPreviewUpdate()" />
+                                    </div>
+                                    <div>
+                                        <label class="form-label">Notes &amp; Payment Instructions</label>
+                                        <textarea id="input-invoice-notes" rows="3" class="form-input" placeholder="Thank you for your business..." oninput="markEditorDirty(); triggerPreviewUpdate()"></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Instant Live Financial Breakdown -->
+                                <div class="p-4 rounded-xl bg-[var(--input-bg)] border border-[var(--card-border)] space-y-2.5 text-xs">
+                                    <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] pb-1.5 border-b border-[var(--card-border)]">Live Calculation Summary</div>
+                                    <div class="flex justify-between">
+                                        <span class="text-[var(--text-muted)]">Taxable Subtotal</span>
+                                        <span id="summary-subtotal" class="font-semibold text-white tabular-nums">&#8377;0.00</span>
+                                    </div>
+                                    <div id="summary-discount-row" class="flex justify-between hidden">
+                                        <span id="summary-discount-label" class="text-[var(--text-muted)]">Discount (0%)</span>
+                                        <span id="summary-discount-val" class="font-semibold text-rose-400 tabular-nums">-&#8377;0.00</span>
+                                    </div>
+                                    <div id="summary-cgst-row" class="flex justify-between">
+                                        <span class="text-[var(--text-muted)]">CGST</span>
+                                        <span id="summary-cgst-val" class="font-medium text-white tabular-nums">&#8377;0.00</span>
+                                    </div>
+                                    <div id="summary-sgst-row" class="flex justify-between">
+                                        <span class="text-[var(--text-muted)]">SGST</span>
+                                        <span id="summary-sgst-val" class="font-medium text-white tabular-nums">&#8377;0.00</span>
+                                    </div>
+                                    <div id="summary-igst-row" class="flex justify-between hidden">
+                                        <span class="text-[var(--text-muted)]">IGST</span>
+                                        <span id="summary-igst-val" class="font-medium text-white tabular-nums">&#8377;0.00</span>
+                                    </div>
+                                    <div class="pt-2.5 border-t border-[var(--card-border)] flex items-baseline justify-between">
+                                        <span class="font-bold text-sm text-white">Total Payable</span>
+                                        <span id="summary-grand-total" class="text-lg font-extrabold text-[#13DEB9] tabular-nums">&#8377;0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Sticky Template Selector & Live Preview (5 cols) -->
+                    <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
+                        <!-- 5 Template Picker -->
+                        <div class="card-theme p-4 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <label class="form-label !mb-0">Invoice Template Style</label>
+                                <span class="text-[11px] text-[var(--text-muted)]">Matches PDF output</span>
+                            </div>
+                            <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-2" id="template-selector-container">
+                                <button type="button" class="template-pill-btn active" data-template="red" onclick="selectTemplate('red')">
+                                    <span class="w-3 h-3 rounded-full bg-[#8B1E2D] shrink-0"></span>
+                                    <span>Red</span>
+                                </button>
+                                <button type="button" class="template-pill-btn" data-template="blue" onclick="selectTemplate('blue')">
+                                    <span class="w-3 h-3 rounded-full bg-[#2F3E8F] shrink-0"></span>
+                                    <span>Blue</span>
+                                </button>
+                                <button type="button" class="template-pill-btn" data-template="green" onclick="selectTemplate('green')">
+                                    <span class="w-3 h-3 rounded-full bg-[#4F7942] shrink-0"></span>
+                                    <span>Green</span>
+                                </button>
+                                <button type="button" class="template-pill-btn" data-template="orange" onclick="selectTemplate('orange')">
+                                    <span class="w-3 h-3 rounded-full bg-[#E8731A] shrink-0"></span>
+                                    <span>Orange</span>
+                                </button>
+                                <button type="button" class="template-pill-btn" data-template="black" onclick="selectTemplate('black')">
+                                    <span class="w-3 h-3 rounded-full bg-[#111827] ring-1 ring-white/30 shrink-0"></span>
+                                    <span>Black</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Live Preview Box (Always Light Mode for Print Fidelity) -->
+                        <div class="card-theme bg-white shadow-2xl overflow-hidden rounded-2xl border border-white/10">
+                            <div class="flex items-center justify-between px-3.5 py-2 bg-slate-100 border-b border-slate-200 text-xs text-slate-600">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-slate-800">Live A4 Preview</span>
+                                    <span id="preview-sync-indicator" class="hidden items-center gap-1 text-[10px] font-semibold text-blue-600">
+                                        <span class="spinner !w-3 !h-3 !border-slate-300 !border-l-blue-600"></span>
+                                        <span>Syncing</span>
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-[10px] font-semibold">
+                                        <button id="preview-zoom-fit" type="button" class="px-2 py-0.5 rounded bg-white text-slate-800 shadow-sm" onclick="setPreviewZoom('fit')">Fit</button>
+                                        <button id="preview-zoom-full" type="button" class="px-2 py-0.5 rounded text-slate-600" onclick="setPreviewZoom('full')">100%</button>
+                                    </div>
+                                    <button type="button" onclick="printIframe('live-preview-frame')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] flex items-center gap-1" title="Print Preview">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                        <span>Print</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="live-preview-viewport" class="preview-viewport-box">
+                                <iframe id="live-preview-frame" class="preview-frame-fit"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 4: CUSTOMERS ==================== -->
+            <section id="view-customers" class="space-y-6 hidden view-animate">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[var(--text-main)] tracking-tight">Customer Directory</h2>
+                        <p class="text-xs text-[var(--text-muted)] mt-0.5">Customer profiles, Indian states, GSTIN records, and instant invoicing</p>
+                    </div>
+                    <button class="btn-primary-gradient" onclick="openCustomerModal()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Add Customer</span>
+                    </button>
+                </div>
+
+                <!-- Customer KPI Strip -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="card-theme p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Total Customers</span>
+                            <div id="customers-kpi-total" class="text-2xl font-bold text-white tabular-nums mt-0.5">0</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </div>
+                    </div>
+                    <div class="card-theme p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">GSTIN Registered</span>
+                            <div id="customers-kpi-gst" class="text-2xl font-bold text-[#38BDF8] tabular-nums mt-0.5">0</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-[#0085FF]/15 text-[#38BDF8] flex items-center justify-center font-bold text-xs">GST</div>
+                    </div>
+                    <div class="card-theme p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">States Covered</span>
+                            <div id="customers-kpi-states" class="text-2xl font-bold text-[#13DEB9] tabular-nums mt-0.5">0</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-[#13DEB9]/15 text-[#13DEB9] flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-full sm:w-80 relative">
+                    <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input id="customer-search-input" type="text" placeholder="Search by name, phone, city, state, or GSTIN..." class="form-input !pl-9 text-xs" oninput="handleCustomerSearch(this.value)" />
+                </div>
+
+                <div class="card-theme p-4 sm:p-6">
+                    <div class="overflow-x-auto">
+                        <table class="table-theme">
+                            <thead>
+                                <tr>
+                                    <th>Customer Name</th>
+                                    <th>Contact</th>
+                                    <th>City &amp; State</th>
+                                    <th>GSTIN</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customers-table-body">
+                                <tr><td colspan="5" class="text-center py-6 text-xs text-[var(--text-muted)]">Loading customers...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 5: PRODUCTS & GST ==================== -->
+            <section id="view-products" class="space-y-6 hidden view-animate">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[var(--text-main)] tracking-tight">Products &amp; Services</h2>
+                        <p class="text-xs text-[var(--text-muted)] mt-0.5">Catalog items, services, HSN/SAC codes, and GST rate slabs</p>
+                    </div>
+                    <button class="btn-primary-gradient" onclick="openProductModal()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Add Product</span>
+                    </button>
+                </div>
+
+                <!-- Products KPI Strip -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="card-theme p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Catalog Items</span>
+                            <div id="products-kpi-total" class="text-2xl font-bold text-white tabular-nums mt-0.5">0</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                        </div>
+                    </div>
+                    <div class="card-theme p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Average Unit Price</span>
+                            <div id="products-kpi-avg" class="text-2xl font-bold text-[#38BDF8] tabular-nums mt-0.5">&#8377;0.00</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-[#0085FF]/15 text-[#38BDF8] flex items-center justify-center font-bold">&#8377;</div>
+                    </div>
+                    <div class="card-theme p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Active GST Slabs</span>
+                            <div id="products-kpi-slabs" class="text-2xl font-bold text-[#13DEB9] tabular-nums mt-0.5">0</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-[#13DEB9]/15 text-[#13DEB9] flex items-center justify-center font-bold text-xs">%</div>
+                    </div>
+                </div>
+
+                <!-- GST Filter & Search -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="segmented-group flex-wrap">
+                        <button class="product-gst-filter-btn segmented-btn active" data-gst="ALL" onclick="filterProductsByGst('ALL')">All Slabs</button>
+                        <button class="product-gst-filter-btn segmented-btn" data-gst="0" onclick="filterProductsByGst('0')">0%</button>
+                        <button class="product-gst-filter-btn segmented-btn" data-gst="5" onclick="filterProductsByGst('5')">5%</button>
+                        <button class="product-gst-filter-btn segmented-btn" data-gst="12" onclick="filterProductsByGst('12')">12%</button>
+                        <button class="product-gst-filter-btn segmented-btn" data-gst="18" onclick="filterProductsByGst('18')">18%</button>
+                        <button class="product-gst-filter-btn segmented-btn" data-gst="28" onclick="filterProductsByGst('28')">28%</button>
+                    </div>
+                    <div class="w-full sm:w-72 relative">
+                        <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input id="product-search-input" type="text" placeholder="Search item name or HSN code..." class="form-input !pl-9 text-xs" oninput="handleProductSearch(this.value)" />
+                    </div>
+                </div>
+
+                <div class="card-theme p-4 sm:p-6">
+                    <div class="overflow-x-auto">
+                        <table class="table-theme">
+                            <thead>
+                                <tr>
+                                    <th>Product / Service</th>
+                                    <th>HSN / SAC</th>
+                                    <th>Unit Price</th>
+                                    <th>GST Rate</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="products-table-body">
+                                <tr><td colspan="5" class="text-center py-6 text-xs text-[var(--text-muted)]">Loading catalog...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 6: REPORTS & TAX ==================== -->
+            <section id="view-reports" class="space-y-6 hidden view-animate">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[var(--text-main)] tracking-tight">Business &amp; GST Reports</h2>
+                        <p class="text-xs text-[var(--text-muted)] mt-0.5">Tax liability breakdown, intra vs inter-state volume, and customer sales ledger</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <select id="report-period-filter" class="form-input !w-auto !py-1.5 text-xs" onchange="renderReportsView()">
+                            <option value="ALL">All Time</option>
+                            <option value="THIS_MONTH">This Month</option>
+                            <option value="LAST_3M">Last 3 Months</option>
+                            <option value="THIS_YEAR">This Year</option>
+                        </select>
+                        <select id="report-status-filter" class="form-input !w-auto !py-1.5 text-xs" onchange="renderReportsView()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="PAID">Paid Only</option>
+                            <option value="UNPAID">Unpaid &amp; Overdue</option>
+                        </select>
+                        <button class="btn-outline-theme text-xs" onclick="downloadFullReportCsv()">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Export CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tax Metric Highlights -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="card-theme stat-card-blue p-5 flex flex-col justify-between">
+                        <span class="text-[11px] text-[var(--text-muted)] font-semibold uppercase tracking-wider">Total Invoiced</span>
+                        <span id="report-total-invoiced" class="text-2xl font-bold text-white tabular-nums mt-1.5">&#8377;0.00</span>
+                    </div>
+                    <div class="card-theme stat-card-green p-5 flex flex-col justify-between">
+                        <span class="text-[11px] text-[var(--text-muted)] font-semibold uppercase tracking-wider">CGST Collected</span>
+                        <span id="report-cgst" class="text-2xl font-bold text-[#38BDF8] tabular-nums mt-1.5">&#8377;0.00</span>
+                    </div>
+                    <div class="card-theme stat-card-amber p-5 flex flex-col justify-between">
+                        <span class="text-[11px] text-[var(--text-muted)] font-semibold uppercase tracking-wider">SGST Collected</span>
+                        <span id="report-sgst" class="text-2xl font-bold text-[#13DEB9] tabular-nums mt-1.5">&#8377;0.00</span>
+                    </div>
+                    <div class="card-theme stat-card-rose p-5 flex flex-col justify-between">
+                        <span class="text-[11px] text-[var(--text-muted)] font-semibold uppercase tracking-wider">IGST Collected</span>
+                        <span id="report-igst" class="text-2xl font-bold text-[#c084fc] tabular-nums mt-1.5">&#8377;0.00</span>
+                    </div>
+                </div>
+
+                <!-- Charts & GST Slab Breakdown -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="card-theme p-6">
+                        <h3 class="text-sm font-bold text-[var(--text-main)] mb-1">GST Tax Component Split</h3>
+                        <p class="text-[11px] text-[var(--text-muted)] mb-4">CGST vs SGST vs IGST distribution</p>
+                        <div class="h-52">
+                            <canvas id="report-tax-split-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2 card-theme p-6">
+                        <h3 class="text-sm font-bold text-[var(--text-main)] mb-1">GST Slab Breakdown (GSTR Summary)</h3>
+                        <p class="text-[11px] text-[var(--text-muted)] mb-3">Taxable value and tax collected grouped by GST rate slab</p>
+                        <div class="overflow-x-auto">
+                            <table class="table-theme">
+                                <thead>
+                                    <tr>
+                                        <th>GST Slab</th>
+                                        <th class="text-right">Taxable Value</th>
+                                        <th class="text-right">CGST</th>
+                                        <th class="text-right">SGST</th>
+                                        <th class="text-right">IGST</th>
+                                        <th class="text-right">Total Tax</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reports-gst-slab-body">
+                                    <tr><td colspan="6" class="text-center py-6 text-xs text-[var(--text-muted)]">Loading GST slab breakdown...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer Sales Summary Table -->
+                <div class="card-theme p-6">
+                    <h3 class="text-base font-bold text-[var(--text-main)] mb-3">Customer Sales Volume Breakdown</h3>
+                    <div class="overflow-x-auto">
+                        <table class="table-theme">
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>State</th>
+                                    <th>GSTIN</th>
+                                    <th>Bills</th>
+                                    <th class="text-right">Total Billed</th>
+                                    <th class="text-right">Paid Amount</th>
+                                    <th class="text-right">Outstanding</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reports-customer-table-body">
+                                <tr><td colspan="7" class="text-center py-6 text-xs text-[var(--text-muted)]">Loading reports...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 7: SETTINGS & UPI ==================== -->
+            <section id="view-settings" class="space-y-6 hidden view-animate">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[var(--text-main)] tracking-tight">Business Settings</h2>
+                        <p class="text-xs text-[var(--text-muted)] mt-0.5">Company branding, registered GSTIN, state code, and UPI QR payment setup</p>
+                    </div>
+                    <button id="save-settings-btn" class="btn-primary-gradient" onclick="submitSettingsForm()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        <span>Save Settings</span>
+                    </button>
+                </div>
+
+                <!-- Company Logo Branding Card -->
+                <div class="card-theme p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-20 h-20 rounded-2xl bg-[var(--input-bg)] border border-[var(--input-border)] flex items-center justify-center overflow-hidden shrink-0">
+                                <img id="setting-logo-preview" src="" alt="Company Logo" class="max-w-full max-h-full object-contain p-1.5 hidden" />
+                                <span id="setting-logo-placeholder" class="text-xs text-[var(--text-muted)] text-center px-2">No Logo</span>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-[var(--text-main)]">Company Brand Logo</h3>
+                                <p class="text-xs text-[var(--text-muted)] mt-0.5">Displayed on all 5 invoice templates and exported PDFs (PNG, JPG, WebP, SVG &bull; max 2MB)</p>
+                                <span id="setting-logo-status" class="inline-block text-[11px] text-[var(--text-muted)] mt-1"></span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <input id="setting-logo-file" type="file" accept="image/*" class="hidden" onchange="handleLogoFileUpload(event)" />
+                            <button type="button" class="btn-outline-theme text-xs" onclick="document.getElementById('setting-logo-file').click()">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                <span>Upload Logo</span>
+                            </button>
+                            <button id="setting-logo-remove-btn" type="button" class="btn-outline-theme text-xs !text-rose-400 !border-rose-500/30 hover:!bg-rose-500/10 hidden" onclick="removeCompanyLogo()">Remove</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Business Profile Form -->
+                    <div class="card-theme p-6 space-y-4">
+                        <h3 class="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider border-b border-[var(--card-border)] pb-2.5">Business Profile</h3>
+                        <div>
+                            <label class="form-label">Company / Trade Name *</label>
+                            <input id="setting-company-name" type="text" class="form-input" required />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="form-label">Email</label>
+                                <input id="setting-email" type="email" class="form-input" />
+                            </div>
+                            <div>
+                                <label class="form-label">Phone</label>
+                                <input id="setting-phone" type="text" class="form-input" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label">Address Line</label>
+                            <input id="setting-address" type="text" class="form-input" />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="form-label">City</label>
+                                <input id="setting-city" type="text" class="form-input" />
+                            </div>
+                            <div>
+                                <label class="form-label">State</label>
+                                <select id="setting-state" class="form-input" onchange="syncSettingsStateCodeFromState(this.value)"></select>
+                            </div>
+                            <div>
+                                <label class="form-label">Postal Code</label>
+                                <input id="setting-postal-code" type="text" class="form-input" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GST & UPI Payment Settings -->
+                    <div class="card-theme p-6 space-y-4">
+                        <h3 class="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider border-b border-[var(--card-border)] pb-2.5">GST &amp; UPI Setup</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2">
+                                <label class="form-label">Business GSTIN (15 Digits)</label>
+                                <input id="setting-gstin" type="text" maxlength="15" class="form-input uppercase font-mono" placeholder="29AABCH1234F1Z8" oninput="validateSettingsGstinInput(this.value)" />
+                                <p id="setting-gstin-hint" class="text-[11px] text-[var(--text-muted)] mt-1"></p>
+                            </div>
+                            <div>
+                                <label class="form-label">State Code</label>
+                                <input id="setting-state-code" type="text" maxlength="2" class="form-input font-mono" placeholder="29" oninput="syncSettingsStateFromCode(this.value)" />
+                            </div>
+                        </div>
+                        <div class="p-4 bg-[var(--input-bg)] rounded-xl space-y-3 border border-[var(--card-border)]">
+                            <div class="flex items-center justify-between">
+                                <div class="text-xs font-bold text-[var(--text-main)] flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-[#13DEB9]"></span>
+                                    <span>UPI Payment QR Integration</span>
+                                </div>
+                                <span id="setting-upi-status-pill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#13DEB9]/15 text-[#13DEB9]">Active</span>
+                            </div>
+                            <div>
+                                <label class="form-label">UPI ID (e.g. yourname@upi)</label>
+                                <input id="setting-upi-id" type="text" class="form-input" placeholder="merchant@upi" oninput="updateUpiStatusPill()" />
+                            </div>
+                            <div>
+                                <label class="form-label">Payee Name (displayed on invoice)</label>
+                                <input id="setting-payee-name" type="text" class="form-input" placeholder="ClearBill Solutions" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label">Default Terms &amp; Instructions</label>
+                            <textarea id="setting-notes-default" rows="3" class="form-input" placeholder="Default notes on every new invoice..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Global Search Command Palette Modal (Ctrl + /) -->
+    <div id="search-palette-modal" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 hidden" onclick="closeSearchModalOnBackdrop(event)">
+        <div class="card-theme w-full max-w-xl shadow-2xl overflow-hidden rounded-2xl animate-modal-in border border-[var(--card-border-hover)]" onclick="event.stopPropagation()">
+            <div class="p-3.5 border-b border-[var(--card-border)] flex items-center gap-3 bg-[var(--table-header)]">
+                <svg class="w-5 h-5 text-[#38BDF8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input id="palette-search-input" type="text" placeholder="Search invoices, customers, products or jump to action..." class="w-full bg-transparent border-none outline-none text-sm text-[var(--text-main)] placeholder-[var(--text-muted)]" oninput="runGlobalPaletteSearch(this.value)" onkeydown="handlePaletteKeyDown(event)" />
+                <button type="button" class="text-[11px] text-[var(--text-muted)] hover:text-white px-2 py-1 rounded-lg bg-white/10" onclick="closeSearchModal()">Esc</button>
+            </div>
+            <div id="palette-results" class="max-h-96 overflow-y-auto p-2 text-xs space-y-1">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="px-3.5 py-2 border-t border-[var(--card-border)] bg-[var(--table-header)] flex items-center justify-between text-[10px] text-[var(--text-muted)]">
+                <span>Use <kbd class="px-1 py-0.5 rounded bg-white/10">&uarr;</kbd> <kbd class="px-1 py-0.5 rounded bg-white/10">&darr;</kbd> to navigate, <kbd class="px-1 py-0.5 rounded bg-white/10">Enter</kbd> to open</span>
+                <span><kbd class="px-1 py-0.5 rounded bg-white/10">Ctrl+/</kbd> anywhere</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Modal -->
+    <div id="customer-modal" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden" onclick="closeModalOnBackdrop(event, 'customer-modal', closeCustomerModal)">
+        <div class="card-theme w-full max-w-lg p-6 shadow-2xl relative rounded-2xl animate-modal-in" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="customer-modal-title" class="text-lg font-bold text-[var(--text-main)]">Customer Details</h3>
+                <button type="button" class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5" onclick="closeCustomerModal()">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="customer-form" onsubmit="handleCustomerSubmit(event)" class="space-y-4">
+                <input type="hidden" id="customer-id" />
+                <div>
+                    <label class="form-label">Full Name *</label>
+                    <input id="customer-name" type="text" required class="form-input" placeholder="e.g. Ananya Enterprises" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="form-label">Email *</label>
+                        <input id="customer-email" type="email" required class="form-input" placeholder="billing@client.in" />
+                    </div>
+                    <div>
+                        <label class="form-label">Phone (WhatsApp)</label>
+                        <input id="customer-phone" type="text" class="form-input" placeholder="+91 98765 43210" />
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">Address</label>
+                    <input id="customer-address" type="text" class="form-input" placeholder="Street / Building / Locality" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="form-label">City</label>
+                        <input id="customer-city" type="text" class="form-input" />
+                    </div>
+                    <div>
+                        <label class="form-label">State *</label>
+                        <select id="customer-state" required class="form-input"></select>
+                    </div>
+                    <div>
+                        <label class="form-label">Postal Code</label>
+                        <input id="customer-postal-code" type="text" class="form-input" />
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">GSTIN (Optional - 15 Characters)</label>
+                    <input id="customer-gstin" type="text" maxlength="15" class="form-input uppercase font-mono" placeholder="29ABCDE1234F1Z5" oninput="validateCustomerGstinInput(this.value)" />
+                    <p id="customer-gstin-hint" class="text-[11px] text-[var(--text-muted)] mt-1"></p>
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-[var(--card-border)]">
+                    <button type="button" class="btn-outline-theme" onclick="closeCustomerModal()">Cancel</button>
+                    <button id="customer-submit-btn" type="submit" class="btn-primary-gradient">Save Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div id="product-modal" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden" onclick="closeModalOnBackdrop(event, 'product-modal', closeProductModal)">
+        <div class="card-theme w-full max-w-md p-6 shadow-2xl relative rounded-2xl animate-modal-in" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="product-modal-title" class="text-lg font-bold text-[var(--text-main)]">Product / Service</h3>
+                <button type="button" class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/5" onclick="closeProductModal()">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="product-form" onsubmit="handleProductSubmit(event)" class="space-y-4">
+                <input type="hidden" id="product-id" />
+                <div>
+                    <label class="form-label">Name *</label>
+                    <input id="product-name" type="text" required class="form-input" placeholder="e.g. Annual Software License" />
+                </div>
+                <div>
+                    <label class="form-label">Description</label>
+                    <textarea id="product-description" rows="2" class="form-input" placeholder="Optional product or service specification"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="form-label">HSN/SAC</label>
+                        <input id="product-hsn" type="text" class="form-input font-mono" placeholder="998314" />
+                    </div>
+                    <div>
+                        <label class="form-label">Unit Rate (&#8377;) *</label>
+                        <input id="product-price" type="number" step="0.01" min="0" required class="form-input tabular-nums" />
+                    </div>
+                    <div>
+                        <label class="form-label">GST Rate %</label>
+                        <select id="product-tax-rate" class="form-input">
+                            <option value="0">0%</option>
+                            <option value="5">5%</option>
+                            <option value="12">12%</option>
+                            <option value="18" selected>18%</option>
+                            <option value="28">28%</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-[var(--card-border)]">
+                    <button type="button" class="btn-outline-theme" onclick="closeProductModal()">Cancel</button>
+                    <button id="product-submit-btn" type="submit" class="btn-primary-gradient">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Fullscreen Invoice Preview Modal -->
+    <div id="invoice-preview-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden" onclick="closeModalOnBackdrop(event, 'invoice-preview-modal', closePreviewModal)">
+        <div class="card-theme bg-white w-full max-w-5xl h-[92vh] flex flex-col shadow-2xl overflow-hidden rounded-2xl animate-modal-in" onclick="event.stopPropagation()">
+            <div class="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50 shrink-0">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h3 id="modal-invoice-title" class="text-sm font-bold text-slate-800">Invoice Preview</h3>
+                    <span id="modal-invoice-status-badge"></span>
+                </div>
+
+                <!-- Live Template Switcher inside Modal -->
+                <div id="modal-template-switcher" class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl">
+                    <button type="button" data-tpl="red" onclick="switchPreviewModalTemplate('red')" class="modal-tpl-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#8B1E2D]"></span>Red</button>
+                    <button type="button" data-tpl="blue" onclick="switchPreviewModalTemplate('blue')" class="modal-tpl-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#2F3E8F]"></span>Blue</button>
+                    <button type="button" data-tpl="green" onclick="switchPreviewModalTemplate('green')" class="modal-tpl-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#4F7942]"></span>Green</button>
+                    <button type="button" data-tpl="orange" onclick="switchPreviewModalTemplate('orange')" class="modal-tpl-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#E8731A]"></span>Orange</button>
+                    <button type="button" data-tpl="black" onclick="switchPreviewModalTemplate('black')" class="modal-tpl-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#111827]"></span>Black</button>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="modal-mark-paid-btn" type="button" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors" onclick="markCurrentModalInvoicePaid()">Mark Paid</button>
+                    <button id="modal-edit-btn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-200/70 transition-colors" onclick="editCurrentModalInvoice()">Edit</button>
+                    <button type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-200/70 transition-colors" onclick="printIframe('modal-preview-frame')">Print</button>
+                    <button id="modal-whatsapp-btn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#25D366] text-[#15803D] hover:bg-[#25D366] hover:text-white transition-colors inline-flex items-center gap-1" onclick="sendCurrentInvoiceOnWhatsApp()">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.668-.699c.969.587 1.771.884 2.792.884 3.179 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.768-5.77zm4.316 8.167c-.18.508-.901.938-1.246.999-.344.062-.77.106-2.434-.582-1.665-.688-2.73-2.39-2.812-2.5-.083-.11-.667-.887-.667-1.691 0-.804.421-1.2.571-1.363.15-.163.327-.204.436-.204.108 0 .217.001.312.006.1.005.234-.038.366.279.136.327.464 1.134.505 1.216.041.082.069.178.014.288-.055.109-.083.177-.164.273-.082.095-.172.213-.245.286-.082.082-.168.172-.072.336.095.163.424.701.91 1.134.626.557 1.154.729 1.318.811.163.082.259.068.355-.041.096-.11.409-.477.518-.641.109-.163.218-.136.367-.082.15.055.955.45 1.119.532.164.082.273.123.313.191.041.069.041.402-.139.91z"/></svg>
+                        <span>WhatsApp</span>
+                    </button>
+                    <button id="modal-download-btn" type="button" class="btn-primary-gradient text-xs !py-1 !px-3" onclick="downloadCurrentModalPdf()">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>Download PDF</span>
+                    </button>
+                    <button type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200" onclick="closePreviewModal()" aria-label="Close preview">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+            <iframe id="modal-preview-frame" class="w-full flex-1 border-none bg-white"></iframe>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden" onclick="closeModalOnBackdrop(event, 'delete-modal', closeDeleteModal)">
+        <div class="card-theme w-full max-w-sm p-6 shadow-2xl text-center space-y-4 rounded-2xl animate-modal-in" onclick="event.stopPropagation()">
+            <div class="w-12 h-12 rounded-full bg-rose-500/15 text-rose-400 mx-auto flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </div>
+            <div>
+                <h3 id="delete-modal-title" class="text-base font-bold text-[var(--text-main)]">Are you sure you want to delete?</h3>
+                <p id="delete-modal-subtitle" class="text-xs text-[var(--text-muted)] mt-1">This action cannot be undone. Do you wish to continue?</p>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button type="button" class="btn-outline-theme" onclick="closeDeleteModal()">Cancel</button>
+                <button type="button" class="btn-delete-sindoor" onclick="executeDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unsaved Changes Modal -->
+    <div id="unsaved-modal" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden" onclick="closeModalOnBackdrop(event, 'unsaved-modal', closeUnsavedModal)">
+        <div class="card-theme w-full max-w-sm p-6 shadow-2xl text-center space-y-4 rounded-2xl animate-modal-in" onclick="event.stopPropagation()">
+            <div class="w-12 h-12 rounded-full bg-[#FFAE1F]/15 text-[#FFAE1F] mx-auto flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-[var(--text-main)]">Discard unsaved changes?</h3>
+                <p class="text-xs text-[var(--text-muted)] mt-1">Your current invoice edits have not been saved yet.</p>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button type="button" class="btn-outline-theme" onclick="closeUnsavedModal()">Keep Editing</button>
+                <button type="button" class="btn-delete-sindoor" onclick="confirmDiscardAndLeave()">Discard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- App Controller Script -->
+    <script src="/js/messages.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

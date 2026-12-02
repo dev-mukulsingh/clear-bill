@@ -1,0 +1,6 @@
+com/clearbillsolutions/service/TaxCalculationTest.class
+com/clearbillsolutions/controller/ApiIntegrationTest.class
+com/clearbillsolutions/util/IndianCurrencyUtilTest.class
+com/clearbillsolutions/util/GstAndQrUtilTest.class
+com/clearbillsolutions/service/PdfGenerationTest.class
+com/clearbillsolutions/ClearBillApplicationTests.class
